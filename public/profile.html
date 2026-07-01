@@ -37,7 +37,7 @@
   <div id="site-footer-mount"></div>
   <script src="/js/common.js"></script>
   <script>
-    let P = null, DATA = null, OWN = false, editing = false, TYPE = 'individual';
+    let P = null, DATA = null, OWN = false, editing = false, TYPE = 'individual', REQ = [];
 
     const LIST_DEFS = {
       experience: [['role','Role/Title',1],['org','Organisation',1],['start','From',0],['end','To',0],['desc','Description',2]],
@@ -61,8 +61,45 @@
         return;
       }
       P = DATA.profile; TYPE = DATA.member_type || 'individual';
+      if (OWN) { try { REQ = await API.get('/api/applications/referrer-requests/mine'); } catch (_) { REQ = []; } }
       render();
     })();
+
+    function requestsCard() {
+      if (!OWN || !REQ.length) return '';
+      const rows = REQ.map(r => {
+        const who = r.type === 'corporate' ? (r.company_name || `${r.first_name} ${r.last_name}`) : [r.title, r.first_name, r.last_name].filter(Boolean).join(' ');
+        const role = r.type === 'corporate' ? 'Corporate membership' : [r.occupation, r.organisation].filter(Boolean).join(' · ');
+        return `<div class="offer" style="margin-bottom:.7rem">
+          <div style="display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:start">
+            <div>
+              <b style="color:var(--navy)">${esc(who)}</b> ${r.is_required ? '<span class="pill pill-news">you are the required referrer</span>' : ''}
+              <div class="muted" style="font-size:.86rem">${esc(role)}${r.state ? ' · ' + esc(r.state) : ''}</div>
+              ${r.bio ? `<p style="margin:.4rem 0 0;font-size:.9rem">${esc(r.bio)}</p>` : ''}
+            </div>
+            <div style="display:flex;gap:.5rem">
+              <button class="btn btn-primary btn-sm" onclick="respondRef('${r.token}','confirmed')">✓ Confirm</button>
+              <button class="btn btn-outline btn-sm" onclick="respondRef('${r.token}','declined')">Decline</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+      return `<div class="card card-pad" id="requests" style="margin-bottom:1.6rem;border-left:4px solid var(--gold)">
+        <h3 style="margin:0 0 .3rem">🔔 Referral requests <span class="pill pill-event">${REQ.length}</span></h3>
+        <p class="muted" style="margin:0 0 1rem">People you know have listed you as a referrer for their VASEA membership. Please confirm if you know and support them.</p>
+        ${rows}
+      </div>`;
+    }
+    async function respondRef(tokenStr, decision) {
+      try {
+        await API.post('/api/applications/referrer/' + tokenStr, { decision });
+        toast(decision === 'confirmed' ? 'Confirmed — thank you' : 'Declined');
+        REQ = await API.get('/api/applications/referrer-requests/mine');
+        window.__refReqs = REQ;
+        render();
+      } catch (e) { toast(e.message); }
+    }
+    window.respondRef = respondRef;
 
     function render() {
       const root = document.getElementById('cv-root');
@@ -74,6 +111,7 @@
         : `<button class="btn btn-primary" onclick="editing=true;render()">✏️ Edit profile</button>`) : '';
 
       root.innerHTML = `
+        ${requestsCard()}
         <div class="card card-pad" style="margin-bottom:1.6rem">
           <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
             <div class="cv-head">

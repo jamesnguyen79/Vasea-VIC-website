@@ -93,7 +93,11 @@ function authSlot() {
   const slot = document.getElementById('auth-slot');
   if (!slot) return;
   if (ME) {
-    slot.innerHTML = `<a href="/profile" title="My CV profile">👤 ${esc(ME.full_name || ME.username)}</a>
+    const nReq = (window.__refReqs && window.__refReqs.length) || 0;
+    const reqLink = nReq
+      ? `<a href="/profile#requests" title="Referral requests to confirm">🔔 Requests <span style="background:var(--red);color:#fff;border-radius:999px;padding:.05rem .45rem;font-size:.72rem;font-weight:700">${nReq}</span></a>`
+      : '';
+    slot.innerHTML = `${reqLink}<a href="/profile" title="My CV profile">👤 ${esc(ME.full_name || ME.username)}</a>
       <a href="#" id="account-link">Account</a>
       <a href="#" id="logout-link">Logout</a>`;
     document.getElementById('account-link').onclick = (e) => { e.preventDefault(); openAccount(); };
@@ -173,6 +177,7 @@ function injectAccountModal() {
 async function initChrome(activeKey) {
   try { SETTINGS = await API.get('/api/settings'); } catch (_) {}
   try { const r = await API.get('/api/auth/me'); ME = r.user; } catch (_) { ME = null; }
+  if (ME) { try { window.__refReqs = await API.get('/api/applications/referrer-requests/mine'); } catch (_) { window.__refReqs = []; } }
 
   const header = document.getElementById('site-header-mount');
   const footer = document.getElementById('site-footer-mount');

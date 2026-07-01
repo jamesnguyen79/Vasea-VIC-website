@@ -343,6 +343,8 @@ function seedApplications() {
   const ins = db.prepare('INSERT INTO referrers (application_id,name,email,is_required,status,token,responded_at) VALUES (?,?,?,?,?,?,?)');
   ins.run(appId, 'A/Prof. Van-Hau Trieu', 'vanhau@example.edu.au', 1, 'confirmed', tok(), new Date().toISOString());
   ins.run(appId, 'Dr. Thai Vu', 'thai@example.edu.au', 0, 'pending', tok(), null);
+  // A pending request addressed to the demo member (member@vasea.org.au) so the in-app flow is testable.
+  ins.run(appId, 'Demo Member', 'member@vasea.org.au', 0, 'pending', tok(), null);
   console.log('Seeded 1 demo application');
 }
 

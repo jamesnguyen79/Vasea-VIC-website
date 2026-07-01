@@ -4,7 +4,7 @@ const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../db');
-const { requireAdmin } = require('../middleware/auth');
+const { requireAdmin, requireAuth } = require('../middleware/auth');
 const { fromApplication, completeness } = require('../lib/profile');
 
 const router = express.Router();
@@ -84,6 +84,20 @@ router.post('/referrer/:token', (req, res) => {
       .run(ref.application_id);
   }
   res.json({ ok: true, decision });
+});
+
+// ---- Member: referral requests addressed to me (matched by email) ----
+router.get('/referrer-requests/mine', requireAuth, (req, res) => {
+  const u = db.prepare('SELECT email, username FROM users WHERE id=?').get(req.user.id);
+  const email = (u && (u.email || u.username)) || '';
+  const rows = db.prepare(`
+    SELECT r.id, r.token, r.status, r.is_required, r.created_at,
+           a.id AS application_id, a.type, a.title, a.first_name, a.last_name,
+           a.occupation, a.organisation, a.industry, a.company_name, a.state, a.bio, a.status AS app_status
+    FROM referrers r JOIN applications a ON a.id = r.application_id
+    WHERE lower(r.email) = lower(?) AND r.status = 'pending'
+    ORDER BY r.created_at DESC, r.id DESC`).all(email);
+  res.json(rows);
 });
 
 // ---- Admin: review queue ----
