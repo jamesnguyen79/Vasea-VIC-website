@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Member profile</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .cv-grid { display:grid; grid-template-columns:1.6fr 1fr; gap:2rem; align-items:start; }
+    .cv-head { display:flex; gap:1.4rem; align-items:center; }
+    .cv-avatar { width:96px;height:96px;border-radius:18px;object-fit:cover;background:var(--sky);display:grid;place-items:center;font-size:2.2rem;font-weight:800;color:var(--navy);flex:none }
+    .cv-section { margin-bottom:1.8rem; }
+    .cv-section h3 { border-bottom:2px solid var(--sky); padding-bottom:.4rem; }
+    .chip { display:inline-block; background:var(--sky); color:var(--navy-2); border-radius:999px; padding:.25rem .7rem; font-size:.82rem; font-weight:600; margin:0 .35rem .4rem 0; }
+    .tl-item { padding-left:1rem; border-left:2px solid var(--line); margin-bottom:1rem; }
+    .tl-item b { color:var(--navy); }
+    .tl-meta { color:var(--muted); font-size:.85rem; }
+    .pct-ring { font-size:2rem; font-weight:800; color:var(--navy); }
+    .bar { height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin:.4rem 0 1rem }
+    .bar > span { display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--navy)); }
+    .check { display:flex;align-items:center;gap:.5rem;font-size:.88rem;padding:.25rem 0; }
+    .check .dot { width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;flex:none }
+    .check .done { background:#e4f6ec;color:#1f9254 } .check .todo { background:#f0f0f3;color:#9a9aa5 }
+    .ed-row { display:grid; gap:.6rem; border:1px solid var(--line); border-radius:10px; padding:.8rem; margin-bottom:.6rem; }
+    .ed-row .rm { justify-self:end; }
+    @media(max-width:860px){ .cv-grid{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div id="site-header-mount"></div>
+  <section class="section">
+    <div class="container">
+      <div id="cv-root"><p class="muted">Loading profile…</p></div>
+    </div>
+  </section>
+  <div id="site-footer-mount"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    let P = null, DATA = null, OWN = false, editing = false, TYPE = 'individual';
+
+    const LIST_DEFS = {
+      experience: [['role','Role/Title',1],['org','Organisation',1],['start','From',0],['end','To',0],['desc','Description',2]],
+      education: [['qualification','Qualification',1],['institution','Institution',1],['year','Year',0]],
+      positions: [['title','Position / board role',1],['org','Organisation',1]],
+      projects: [['title','Project / initiative',1],['desc','Description',2]],
+      publications: [['title','Title',2],['venue','Venue / Journal',1],['year','Year',0],['link','Link',1]],
+      reps: [['name','Name',1],['email','Email',1],['role','Role',1]]
+    };
+
+    (async function () {
+      await initChrome('');
+      const id = new URLSearchParams(location.search).get('id');
+      try {
+        if (id && (!ME || String(ME.id) !== String(id))) { DATA = await API.get('/api/profile/' + id); OWN = false; }
+        else { DATA = await API.get('/api/profile/me'); OWN = true; }
+      } catch (e) {
+        document.getElementById('cv-root').innerHTML = ME
+          ? `<div class="note">Could not load this profile: ${esc(e.message)}</div>`
+          : `<div class="card card-pad center" style="padding:2rem"><h2>Members only</h2><p class="muted">Log in to view member profiles.</p><a href="#" class="btn btn-primary" onclick="openLogin();return false;">Member login</a></div>`;
+        return;
+      }
+      P = DATA.profile; TYPE = DATA.member_type || 'individual';
+      render();
+    })();
+
+    function render() {
+      const root = document.getElementById('cv-root');
+      const name = TYPE === 'corporate' ? (P.org && P.org.org_name) || DATA.full_name : (P.basic && P.basic.full_name) || DATA.full_name;
+      const headline = TYPE === 'corporate' ? (P.tagline || '') : (P.headline || '');
+      const initial = (name || '?').trim().charAt(0).toUpperCase();
+      const editBtn = OWN ? (editing
+        ? `<button class="btn btn-primary" onclick="saveProfile()">Save profile</button> <button class="btn btn-outline" onclick="editing=false;render()">Cancel</button>`
+        : `<button class="btn btn-primary" onclick="editing=true;render()">✏️ Edit profile</button>`) : '';
+
+      root.innerHTML = `
+        <div class="card card-pad" style="margin-bottom:1.6rem">
+          <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
+            <div class="cv-head">
+              ${P.avatar_url ? `<img class="cv-avatar" src="${esc(P.avatar_url)}" alt="">` : `<div class="cv-avatar">${esc(initial)}</div>`}
+              <div>
+                <h1 style="margin:0">${esc(name || 'Your name')}</h1>
+                <div class="muted" style="font-size:1.02rem">${esc(headline || (TYPE==='corporate'?'Corporate member':'VASEA member'))}</div>
+                <span class="pill ${TYPE==='corporate'?'pill-event':'pill-news'}" style="margin-top:.4rem;display:inline-block">${TYPE} member</span>
+              </div>
+            </div>
+            <div>${editBtn}</div>
+          </div>
+        </div>
+        <div class="cv-grid">
+          <div id="cv-main"></div>
+          <div id="cv-side"></div>
+        </div>`;
+      (TYPE === 'corporate' ? renderCorporate : renderIndividual)();
+      renderSide();
+    }
+
+    // ---------- view/edit sections ----------
+    function sec(title, body) { return `<div class="cv-section"><h3>${title}</h3>${body}</div>`; }
+    function chips(arr) { return (arr && arr.length) ? arr.map(x => `<span class="chip">${esc(x)}</span>`).join('') : '<span class="muted">—</span>'; }
+    function input(val, ph) { return `<input class="input" value="${esc(val||'')}" placeholder="${esc(ph||'')}">`; }
+
+    function renderIndividual() {
+      const b = P.basic || {};
+      const main = document.getElementById('cv-main');
+      if (!editing) {
+        main.innerHTML =
+          sec('About', `<p>${esc(P.bio) || '<span class="muted">No bio yet.</span>'}</p>`) +
+          sec('Expertise areas', chips(P.expertise)) +
+          sec('Work experience', listView('experience', it => `<b>${esc(it.role)}</b> ${it.org?'· '+esc(it.org):''}<div class="tl-meta">${esc(it.start)}${it.start||it.end?' – ':''}${esc(it.end)}</div>${it.desc?`<div>${esc(it.desc)}</div>`:''}`)) +
+          sec('Education & qualifications', listView('education', it => `<b>${esc(it.qualification)}</b> ${it.institution?'· '+esc(it.institution):''} <span class="tl-meta">${esc(it.year)}</span>`)) +
+          sec('Positions & board roles', listView('positions', it => `<b>${esc(it.title)}</b> ${it.org?'· '+esc(it.org):''}`)) +
+          sec('Key projects & initiatives', listView('projects', it => `<b>${esc(it.title)}</b>${it.desc?`<div>${esc(it.desc)}</div>`:''}`)) +
+          sec('Publications', listView('publications', it => `<b>${esc(it.title)}</b><div class="tl-meta">${esc(it.venue)} ${it.year?'('+esc(it.year)+')':''} ${it.link?`· <a href="${esc(it.link)}" target="_blank" rel="noopener">link</a>`:''}</div>`)) +
+          sec('Availability & community roles', chips(P.availability));
+      } else {
+        main.innerHTML =
+          sec('Headline', input(P.headline, 'e.g. A/Prof · Deakin University') .replace('class="input"','class="input" id="ed-headline"')) +
+          sec('About', `<textarea class="textarea" id="ed-bio" placeholder="Short professional bio">${esc(P.bio||'')}</textarea>`) +
+          sec('Expertise areas', `<textarea class="textarea" id="ed-expertise" placeholder="One per line">${esc((P.expertise||[]).join('\n'))}</textarea><p class="help">One item per line.</p>`) +
+          sec('Work experience', listEdit('experience')) +
+          sec('Education & qualifications', listEdit('education')) +
+          sec('Positions & board roles', listEdit('positions')) +
+          sec('Key projects & initiatives', listEdit('projects')) +
+          sec('Publications', listEdit('publications')) +
+          sec('Availability & community roles', `<textarea class="textarea" id="ed-availability" placeholder="One per line">${esc((P.availability||[]).join('\n'))}</textarea>`);
+      }
+    }
+
+    function renderCorporate() {
+      const o = P.org || {};
+      const main = document.getElementById('cv-main');
+      if (!editing) {
+        main.innerHTML =
+          sec('About the organisation', `<p>${esc(P.about) || '<span class="muted">No description yet.</span>'}</p>`) +
+          sec('Organisation details', `<div class="tl-meta">ABN ${esc(o.abn)||'—'} · ${esc(o.industry)||'—'} · ${esc(o.state)||'—'}</div>${o.website?`<a href="${esc(o.website)}" target="_blank" rel="noopener">${esc(o.website)}</a>`:''}`) +
+          sec('Products & services', chips(P.products)) +
+          sec("What we're looking for", chips(P.looking_for)) +
+          sec('Representatives', listView('reps', it => `<b>${esc(it.name)}</b> ${it.role?'· '+esc(it.role):''}<div class="tl-meta">${esc(it.email)}</div>`));
+      } else {
+        main.innerHTML =
+          sec('Tagline', input(P.tagline, 'One-line tagline').replace('class="input"','class="input" id="ed-tagline"')) +
+          sec('About the organisation', `<textarea class="textarea" id="ed-about">${esc(P.about||'')}</textarea>`) +
+          sec('Organisation details', `
+            <div class="grid grid-2" style="gap:.6rem">
+              ${input(o.org_name,'Organisation name').replace('class="input"','class="input" id="ed-org_name"')}
+              ${input(o.abn,'ABN').replace('class="input"','class="input" id="ed-abn"')}
+              ${input(o.website,'Website').replace('class="input"','class="input" id="ed-website"')}
+              ${input(o.industry,'Industry').replace('class="input"','class="input" id="ed-industry"')}
+              ${input(o.state,'State').replace('class="input"','class="input" id="ed-state"')}
+            </div>`) +
+          sec('Products & services', `<textarea class="textarea" id="ed-products" placeholder="One per line">${esc((P.products||[]).join('\n'))}</textarea>`) +
+          sec("What we're looking for", `<textarea class="textarea" id="ed-looking_for" placeholder="One per line">${esc((P.looking_for||[]).join('\n'))}</textarea>`) +
+          sec('Representatives', listEdit('reps'));
+      }
+    }
+
+    function renderSide() {
+      const side = document.getElementById('cv-side');
+      const photoEditor = editing
+        ? `<div class="card card-pad" style="margin-bottom:1.2rem"><b>Photo / logo URL</b><div style="margin-top:.5rem">${input(P.avatar_url,'https://…/photo.jpg').replace('class="input"','class="input" id="ed-avatar"')}</div></div>`
+        : '';
+      const basicEditor = (editing && TYPE === 'individual') ? (() => {
+        const b = P.basic || {};
+        return `<div class="card card-pad" style="margin-bottom:1.2rem"><b>Basic info</b>
+          <div class="field" style="margin-top:.6rem"><label>Full name</label>${input(b.full_name).replace('class="input"','class="input" id="ed-full_name"')}</div>
+          <div class="field"><label>Work email</label>${input(b.work_email).replace('class="input"','class="input" id="ed-work_email"')}</div>
+          <div class="field"><label>Personal email</label>${input(b.personal_email).replace('class="input"','class="input" id="ed-personal_email"')}</div>
+          <div class="field"><label>Phone</label>${input(b.phone).replace('class="input"','class="input" id="ed-phone"')}</div>
+          <div class="field"><label>LinkedIn</label>${input(b.linkedin).replace('class="input"','class="input" id="ed-linkedin"')}</div>
+          <div class="field"><label>ORCID</label>${input(b.orcid).replace('class="input"','class="input" id="ed-orcid"')}</div>
+          <div class="field" style="margin:0"><label>State chapter</label>${input(b.state).replace('class="input"','class="input" id="ed-bstate"')}</div></div>`;
+      })() : '';
+      const basicView = (!editing && TYPE === 'individual') ? (() => {
+        const b = P.basic || {};
+        const r = (l, v, link) => v ? `<div style="margin-bottom:.4rem"><span class="muted" style="font-size:.78rem">${l}</span><br>${link?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)}</div>` : '';
+        return `<div class="card card-pad" style="margin-bottom:1.2rem"><b>Basic information</b><div style="margin-top:.6rem">
+          ${r('Work email', b.work_email)}${r('Personal email', b.personal_email)}${r('Phone', b.phone)}
+          ${r('LinkedIn', b.linkedin, true)}${r('ORCID', b.orcid, true)}${r('State chapter', b.state)}
+        </div></div>`;
+      })() : '';
+
+      const checks = (DATA.sections || []).map(s =>
+        `<div class="check"><span class="dot ${s.done?'done':'todo'}">${s.done?'✓':''}</span>${esc(s.label)} <span class="muted" style="margin-left:auto;font-size:.78rem">${s.weight}%</span></div>`).join('');
+
+      side.innerHTML = `
+        ${photoEditor}${basicEditor}${basicView}
+        <div class="card card-pad">
+          <b>Profile completeness</b>
+          <div class="pct-ring" id="pct-num">${DATA.completion}%</div>
+          <div class="bar"><span style="width:${DATA.completion}%"></span></div>
+          ${OWN ? '<p class="help">Complete each section to reach 100%. A fuller profile gets better matches.</p>' : ''}
+          ${checks}
+        </div>`;
+    }
+
+    // ---------- list helpers ----------
+    function listView(key, fmt) {
+      const arr = P[key] || [];
+      if (!arr.length) return '<p class="muted">—</p>';
+      return arr.map(it => `<div class="tl-item">${fmt(it)}</div>`).join('');
+    }
+    function listEdit(key) {
+      const defs = LIST_DEFS[key], arr = P[key] || [];
+      const row = (it = {}) => `<div class="ed-row" data-row>
+        ${defs.map(([n, label, w]) => w === 2
+          ? `<div class="field" style="margin:0"><label>${label}</label><textarea class="textarea" data-f="${n}" style="min-height:60px">${esc(it[n]||'')}</textarea></div>`
+          : `<div class="field" style="margin:0"><label>${label}</label><input class="input" data-f="${n}" value="${esc(it[n]||'')}"></div>`).join('')}
+        <button type="button" class="btn btn-danger btn-sm rm" onclick="this.closest('[data-row]').remove()">Remove</button>
+      </div>`;
+      return `<div id="ed-list-${key}">${arr.map(row).join('')}</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="addRow('${key}')">+ Add</button>`;
+    }
+    function addRow(key) {
+      const defs = LIST_DEFS[key];
+      const div = document.createElement('div'); div.className = 'ed-row'; div.setAttribute('data-row', '');
+      div.innerHTML = defs.map(([n, label, w]) => w === 2
+        ? `<div class="field" style="margin:0"><label>${label}</label><textarea class="textarea" data-f="${n}" style="min-height:60px"></textarea></div>`
+        : `<div class="field" style="margin:0"><label>${label}</label><input class="input" data-f="${n}"></div>`).join('')
+        + `<button type="button" class="btn btn-danger btn-sm rm" onclick="this.closest('[data-row]').remove()">Remove</button>`;
+      document.getElementById('ed-list-' + key).appendChild(div);
+    }
+    function collectList(key) {
+      const defs = LIST_DEFS[key];
+      return [...document.querySelectorAll('#ed-list-' + key + ' [data-row]')].map(row => {
+        const o = {};
+        defs.forEach(([n]) => { o[n] = (row.querySelector('[data-f="' + n + '"]').value || '').trim(); });
+        return o;
+      }).filter(o => Object.values(o).some(v => v));
+    }
+    const val = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
+    const lines = id => val(id).split('\n').map(s => s.trim()).filter(Boolean);
+
+    async function saveProfile() {
+      if (TYPE === 'corporate') {
+        P.tagline = val('ed-tagline'); P.about = val('ed-about'); P.avatar_url = val('ed-avatar');
+        P.org = { org_name: val('ed-org_name'), abn: val('ed-abn'), website: val('ed-website'), industry: val('ed-industry'), state: val('ed-state') };
+        P.products = lines('ed-products'); P.looking_for = lines('ed-looking_for'); P.reps = collectList('reps');
+      } else {
+        P.headline = val('ed-headline'); P.bio = val('ed-bio'); P.avatar_url = val('ed-avatar');
+        P.expertise = lines('ed-expertise'); P.availability = lines('ed-availability');
+        P.experience = collectList('experience'); P.education = collectList('education');
+        P.positions = collectList('positions'); P.projects = collectList('projects'); P.publications = collectList('publications');
+        P.basic = {
+          full_name: val('ed-full_name'), work_email: val('ed-work_email'), personal_email: val('ed-personal_email'),
+          phone: val('ed-phone'), linkedin: val('ed-linkedin'), orcid: val('ed-orcid'), state: val('ed-bstate')
+        };
+      }
+      try {
+        DATA = await API.req('/api/profile/me', { method: 'PUT', body: JSON.stringify({ profile: P }) });
+        P = DATA.profile; editing = false; toast('Profile saved'); render();
+      } catch (e) { toast(e.message); }
+    }
+    window.addRow = addRow; window.saveProfile = saveProfile;
+  </script>
+</body>
+</html>

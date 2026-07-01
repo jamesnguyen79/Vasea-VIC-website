@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VIC Chapter BOD</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="site-header-mount"></div>
+
+  <section class="hero" style="background:linear-gradient(120deg,var(--navy),var(--navy-2))">
+    <div class="container" style="grid-template-columns:1fr;padding:56px 0">
+      <div>
+        <div class="eyebrow" style="color:#9fc4ee">Leadership</div>
+        <h1 style="margin-bottom:.3rem">Victoria Chapter — Board of Directors</h1>
+        <p>Meet the academics, professionals and entrepreneurs leading the VASEA Victoria Chapter.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="bod-grid" id="bod-list">
+        <div class="muted">Loading directors…</div>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer-mount"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async function () {
+      await initChrome('bod');
+      try {
+        const list = await API.get('/api/bod');
+        const wrap = document.getElementById('bod-list');
+        wrap.innerHTML = list.map(m => `
+          <article class="card bod-v">
+            <img class="photo" src="${esc(m.photo_url || '')}" alt="${esc(m.name)}" loading="lazy"
+                 onerror="this.style.display='none'">
+            <h3>${esc(m.name)}</h3>
+            <div class="bod-role">${esc(m.title || '')}</div>
+            <p class="bod-bio">${esc(m.bio || '')}</p>
+          </article>`).join('') || '<div class="muted">No directors listed yet.</div>';
+      } catch (e) {
+        document.getElementById('bod-list').innerHTML = '<div class="muted">Could not load directors.</div>';
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 430" role="img" aria-label="VASEA">
+  <defs>
+    <linearGradient id="vaseaGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd64a"/>
+      <stop offset="1" stop-color="#f3a712"/>
+    </linearGradient>
+    <linearGradient id="vaseaOrange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ef7e3a"/>
+      <stop offset="1" stop-color="#f6a877"/>
+    </linearGradient>
+    <symbol id="vaseaStar" viewBox="0 0 100 100">
+      <path d="M50 3 L62 37 L98 38 L69 60 L80 96 L50 74 L20 96 L31 60 L2 38 L38 37 Z"/>
+    </symbol>
+  </defs>
+
+  <!-- Boomerang -->
+  <path d="M690 250 L800 372 L915 232" fill="none" stroke="url(#vaseaOrange)"
+        stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M700 250 L800 360 L905 238" fill="none" stroke="#fbcda9" opacity=".55"
+        stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Wordmark -->
+  <text x="10" y="295" font-family="'Arial Black','Arial Bold',Arial,Helvetica,sans-serif"
+        font-weight="900" font-size="230" letter-spacing="-6" fill="#2e3192">VASEA</text>
+
+  <!-- Southern-cross style small navy stars -->
+  <use href="#vaseaStar" x="720" y="6" width="58" height="58" fill="#2e3192"/>
+  <use href="#vaseaStar" x="838" y="70" width="78" height="78" fill="#2e3192"/>
+  <use href="#vaseaStar" x="690" y="120" width="46" height="46" fill="#2e3192"/>
+  <use href="#vaseaStar" x="792" y="186" width="40" height="40" fill="#2e3192"/>
+
+  <!-- Big gold star -->
+  <use href="#vaseaStar" x="700" y="40" width="150" height="150" fill="url(#vaseaGold)"
+       stroke="#e08b00" stroke-width="2"/>
+</svg>

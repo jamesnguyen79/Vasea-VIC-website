@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>News &amp; Events</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="site-header-mount"></div>
+
+  <section class="hero" style="background:linear-gradient(120deg,var(--navy),var(--navy-2))">
+    <div class="container" style="grid-template-columns:1fr;padding:52px 0">
+      <div>
+        <div class="eyebrow" style="color:#9fc4ee">Chapter activity</div>
+        <h1 style="margin-bottom:.3rem">News &amp; Events</h1>
+        <p>VIC-relevant updates, meetups, webinars and announcements — newest first.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.6rem" id="filter-tabs">
+        <button class="btn btn-outline btn-sm active-tab" data-f="all">All</button>
+        <button class="btn btn-outline btn-sm" data-f="news">News</button>
+        <button class="btn btn-outline btn-sm" data-f="event">Events</button>
+      </div>
+      <div class="grid grid-3" id="posts-grid"><div class="muted">Loading…</div></div>
+      <div class="center" style="margin-top:2rem">
+        <button class="btn btn-primary" id="load-more" style="display:none">Load more</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer-mount"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async function () {
+      await initChrome('news');
+      let all = [], filter = 'all', shown = 0;
+      const PAGE = 9;
+      const grid = document.getElementById('posts-grid');
+      const moreBtn = document.getElementById('load-more');
+
+      try { all = await API.get('/api/posts'); }
+      catch (e) { grid.innerHTML = '<div class="muted">Could not load posts.</div>'; return; }
+
+      function card(p) {
+        const tag = p.type === 'event' ? 'tag-event' : 'tag-news';
+        const when = p.type === 'event' && p.event_date ? fmtDate(p.event_date) : fmtDate(p.published_at);
+        const img = p.image_url ? `style="background-image:url('${encodeURI(p.image_url)}')"` : '';
+        const loc = p.location ? ` · ${esc(p.location)}` : '';
+        return `<a class="card post-card" href="${esc(p.source_url||'#')}" ${p.source_url?'target="_blank" rel="noopener"':''} style="text-decoration:none;color:inherit">
+          <div class="thumb" ${img}></div>
+          <div class="body"><span class="tag ${tag}">${p.type}</span>
+            <h3>${esc(p.title)}</h3>
+            <p class="muted" style="font-size:.9rem;flex:1">${esc((p.summary||'').slice(0,120))}${(p.summary||'').length>120?'…':''}</p>
+            <div class="post-meta">${when}${loc}</div></div></a>`;
+      }
+      function render(reset) {
+        const data = all.filter(p => filter === 'all' || p.type === filter);
+        if (reset) { shown = 0; grid.innerHTML = ''; }
+        const next = data.slice(shown, shown + PAGE);
+        grid.insertAdjacentHTML('beforeend', next.map(card).join(''));
+        shown += next.length;
+        if (!data.length) grid.innerHTML = '<div class="muted">Nothing here yet.</div>';
+        moreBtn.style.display = shown < data.length ? 'inline-flex' : 'none';
+      }
+      document.querySelectorAll('#filter-tabs button').forEach(b => b.onclick = () => {
+        document.querySelectorAll('#filter-tabs button').forEach(x => x.classList.remove('active-tab','btn-primary'));
+        b.classList.add('active-tab');
+        filter = b.dataset.f; render(true);
+      });
+      moreBtn.onclick = () => render(false);
+      render(true);
+    })();
+  </script>
+  <style>.active-tab{background:var(--navy);color:#fff;border-color:var(--navy)}</style>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home</title>
+  <meta name="description" content="VASEA Victoria Chapter — community of Vietnamese-Australian scholars, experts and entrepreneurs in Victoria.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="site-header-mount"></div>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <div>
+        <div class="eyebrow" style="color:#9fc4ee">VASEA · Victoria State Chapter</div>
+        <h1 id="hero-heading">Connecting Vietnamese scholars, experts &amp; entrepreneurs across Victoria</h1>
+        <p id="hero-text"></p>
+        <div class="cta-row">
+          <a href="/apply" class="btn btn-accent">Become a member</a>
+          <a href="/news" class="btn btn-ghost">Latest news &amp; events</a>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div style="color:#bcd2ec;font-weight:600;margin-bottom:.8rem">The chapter at a glance</div>
+        <div class="stat-grid" id="hero-stats">
+          <div class="stat"><div class="num">6</div><div class="label">Board directors</div></div>
+          <div class="stat"><div class="num">—</div><div class="label">Active Biz Circles</div></div>
+          <div class="stat"><div class="num">—</div><div class="label">Members in circles</div></div>
+          <div class="stat"><div class="num">—</div><div class="label">Open opportunities</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About -->
+  <section class="section-tight">
+    <div class="container grid grid-2" style="align-items:center">
+      <div>
+        <div class="eyebrow">About the chapter</div>
+        <h2 class="section-title">Knowledge, partnership and community in Victoria</h2>
+        <p id="about-text" class="lead"></p>
+      </div>
+      <div class="grid grid-2">
+        <div class="card card-pad"><b>🤝 Networking</b><p class="muted" style="margin:.3rem 0 0;font-size:.92rem">A positive environment for members to learn, interact and support each other.</p></div>
+        <div class="card card-pad"><b>🌏 AU ↔ VN ties</b><p class="muted" style="margin:.3rem 0 0;font-size:.92rem">Strengthening the relationship between Vietnam and Australia.</p></div>
+        <div class="card card-pad"><b>🎓 Expertise</b><p class="muted" style="margin:.3rem 0 0;font-size:.92rem">Valuing the skills of Vietnamese scholars and experts.</p></div>
+        <div class="card card-pad"><b>⚖️ Integrity</b><p class="muted" style="margin:.3rem 0 0;font-size:.92rem">Transparency and ethics across all chapter activities.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Latest News & Events: bounded region, always shows newest, scales with data -->
+  <section class="section" style="background:#fff;border-top:1px solid var(--line)">
+    <div class="container">
+      <div style="display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:1rem">
+        <div>
+          <div class="eyebrow">Stay up to date</div>
+          <h2 class="section-title" style="margin:0">Latest News &amp; Events</h2>
+        </div>
+        <a href="/news" class="btn btn-outline btn-sm">View all →</a>
+      </div>
+      <p class="muted" style="margin:.3rem 0 1.4rem">The newest items always appear here. The full archive lives on the News &amp; Events page, so this section stays tidy as content grows.</p>
+      <div class="grid grid-3" id="latest-grid">
+        <div class="muted">Loading…</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Circles teaser -->
+  <section class="section">
+    <div class="container">
+      <div class="eyebrow">For members</div>
+      <h2 class="section-title">Business &amp; Interest Circles</h2>
+      <p class="lead" style="max-width:60ch">Members organise into circles by profession and interest — sharing what they have, what they need, and growing together. Join to unlock the full board.</p>
+      <div class="grid grid-4" id="circles-teaser" style="margin-top:1.4rem"></div>
+      <div style="margin-top:1.6rem"><a href="/circles" class="btn btn-primary">Explore Biz Circles</a></div>
+    </div>
+  </section>
+
+  <div id="site-footer-mount"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async function () {
+      await initChrome('home');
+      document.getElementById('hero-heading').textContent = SETTINGS.hero_heading || document.getElementById('hero-heading').textContent;
+      document.getElementById('hero-text').textContent = SETTINGS.hero_text || '';
+      document.getElementById('about-text').textContent = SETTINGS.about_text || '';
+
+      // Stats
+      try {
+        const s = await API.get('/api/circles/stats');
+        const cells = document.querySelectorAll('#hero-stats .num');
+        cells[1].textContent = s.activeCircles;
+        cells[2].textContent = s.totalMembers;
+        cells[3].textContent = s.openOffers;
+      } catch (_) {}
+
+      // Latest news & events (newest 6)
+      try {
+        const posts = await API.get('/api/posts?limit=6');
+        const grid = document.getElementById('latest-grid');
+        grid.innerHTML = posts.length ? posts.map(postCard).join('') : '<div class="muted">No posts yet.</div>';
+      } catch (e) {
+        document.getElementById('latest-grid').innerHTML = '<div class="muted">Could not load posts.</div>';
+      }
+
+      // Circles teaser (first 4 active)
+      try {
+        const circles = (await API.get('/api/circles')).filter(c => c.status === 'active').slice(0, 4);
+        document.getElementById('circles-teaser').innerHTML = circles.map(c => `
+          <a class="card circle-card" href="/circle?id=${c.id}" style="text-decoration:none;color:inherit">
+            <div class="circle-icon">${esc(c.icon || '🔵')}</div>
+            <b>${esc(c.name)}</b>
+            <div class="muted" style="font-size:.85rem;flex:1">${esc((c.description||'').slice(0,80))}${(c.description||'').length>80?'…':''}</div>
+            <div class="circle-meta"><span>👥 <b>${c.member_count}</b> members</span><span>★ Lead: <b>${esc(c.team_lead||'TBA')}</b></span></div>
+          </a>`).join('');
+      } catch (_) {}
+
+      function postCard(p) {
+        const tag = p.type === 'event' ? 'tag-event' : 'tag-news';
+        const when = p.type === 'event' && p.event_date ? fmtDate(p.event_date) : fmtDate(p.published_at);
+        const img = p.image_url ? `style="background-image:url('${encodeURI(p.image_url)}')"` : '';
+        const loc = p.location ? ` · ${esc(p.location)}` : '';
+        const href = p.source_url || '#';
+        return `<a class="card post-card" href="${esc(href)}" ${p.source_url ? 'target="_blank" rel="noopener"' : ''} style="text-decoration:none;color:inherit">
+          <div class="thumb" ${img}></div>
+          <div class="body">
+            <span class="tag ${tag}">${p.type}</span>
+            <h3>${esc(p.title)}</h3>
+            <p class="muted" style="font-size:.9rem;flex:1">${esc((p.summary||'').slice(0,110))}${(p.summary||'').length>110?'…':''}</p>
+            <div class="post-meta">${when}${loc}</div>
+          </div></a>`;
+      }
+      window.postCard = postCard;
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apply for Membership</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .lifecycle { display:flex; gap:.5rem; flex-wrap:wrap; margin:1.4rem 0 0; }
+    .lc { flex:1 1 160px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:.8rem 1rem; }
+    .lc .n { width:26px;height:26px;border-radius:50%;background:var(--sky);color:var(--navy);display:grid;place-items:center;font-weight:700;font-size:.85rem;margin-bottom:.4rem }
+    .lc.active { border-color:var(--blue); box-shadow:var(--shadow-sm); }
+    .lc.active .n { background:var(--navy); color:#fff; }
+    .lc small { color:var(--muted); }
+    .type-cards { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .type-card { border:1.5px solid var(--line); border-radius:14px; padding:1.1rem 1.2rem; cursor:pointer; background:#fff; }
+    .type-card.sel { border-color:var(--blue); background:var(--sky); }
+    .type-card b { font-size:1.05rem; }
+    .req { color:var(--red); }
+    .ref-block { border:1px dashed var(--line); border-radius:12px; padding:1rem 1.1rem; margin-bottom:.9rem; }
+    @media(max-width:640px){ .type-cards{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div id="site-header-mount"></div>
+
+  <section class="hero" style="background:linear-gradient(120deg,var(--navy),var(--navy-2));">
+    <div class="container" style="grid-template-columns:1fr;padding:40px 0">
+      <div>
+        <div class="eyebrow" style="color:#9fc4ee">Membership</div>
+        <h1 style="margin-bottom:.3rem">Apply for VASEA Victoria membership</h1>
+        <p>Part of the VASEA national network. Submit your application, a referrer confirms you, and the chapter activates your account.</p>
+        <div class="lifecycle">
+          <div class="lc active"><div class="n">1</div><b>Submit application</b><br><small>Your details</small></div>
+          <div class="lc"><div class="n">2</div><b>Referrer verification</b><br><small>A member confirms you</small></div>
+          <div class="lc"><div class="n">3</div><b>Admin review</b><br><small>Chapter approves</small></div>
+          <div class="lc"><div class="n">4</div><b>Account activated</b><br><small>You get your login</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container" style="max-width:820px">
+      <form id="apply-form">
+        <!-- Type -->
+        <div class="section-title eyebrow">Membership type</div>
+        <div class="type-cards" style="margin-bottom:1.6rem">
+          <div class="type-card sel" data-type="individual">
+            <b>👤 Individual</b>
+            <div class="muted" style="font-size:.9rem;margin-top:.2rem">For scholars, experts and professionals (academia or industry).</div>
+          </div>
+          <div class="type-card" data-type="corporate">
+            <b>🏢 Corporate</b>
+            <div class="muted" style="font-size:.9rem;margin-top:.2rem">For companies and organisations joining as a member.</div>
+          </div>
+        </div>
+
+        <!-- Personal -->
+        <h3 id="personal-title">Personal information</h3>
+        <div class="row2" style="display:grid;grid-template-columns:1fr 2fr;gap:1rem">
+          <div class="field"><label>Title</label>
+            <select name="title"><option value=""></option><option>Dr.</option><option>Prof.</option><option>A/Prof.</option><option>Mr.</option><option>Ms.</option><option>Mrs.</option><option>Mx.</option></select></div>
+          <div></div>
+        </div>
+        <div class="grid grid-2" style="gap:1rem">
+          <div class="field"><label>First name <span class="req">*</span></label><input class="input" name="first_name" required placeholder="e.g. Nguyen"></div>
+          <div class="field"><label>Last name <span class="req">*</span></label><input class="input" name="last_name" required placeholder="e.g. Van A"></div>
+        </div>
+        <div class="grid grid-2" style="gap:1rem">
+          <div class="field"><label>Date of birth</label><input class="input" type="date" name="dob"></div>
+          <div class="field"><label>Gender</label>
+            <select name="gender"><option value="">Prefer not to say</option><option>Male</option><option>Female</option><option>Non-binary</option><option>Other</option></select></div>
+        </div>
+        <div class="field"><label>State / Territory <span class="req">*</span></label>
+          <select name="state" required>
+            <option value="">— Select your state —</option>
+            <option value="VIC">VIC — Victoria</option><option value="NSW">NSW — New South Wales</option>
+            <option value="QLD">QLD — Queensland</option><option value="WA">WA — Western Australia</option>
+            <option value="SA">SA — South Australia</option><option value="ACT">ACT — Australian Capital Territory</option>
+            <option value="TAS">TAS — Tasmania</option><option value="NT">NT — Northern Territory</option>
+          </select></div>
+
+        <!-- Contact -->
+        <h3 style="margin-top:1.6rem" id="contact-title">Contact &amp; email</h3>
+        <div class="grid grid-2" style="gap:1rem">
+          <div class="field"><label>Work / professional email <span class="req">*</span> <span class="muted" style="font-weight:400">· primary login</span></label><input class="input" type="email" name="work_email" required placeholder="you@organisation.com.au"></div>
+          <div class="field"><label>Personal email <span class="muted" style="font-weight:400">· backup</span></label><input class="input" type="email" name="personal_email" placeholder="you@gmail.com"></div>
+        </div>
+        <div class="field"><label>Phone number</label><input class="input" type="tel" name="phone" placeholder="+61 4XX XXX XXX"></div>
+
+        <!-- Professional (individual) -->
+        <div id="individual-section">
+          <h3 style="margin-top:1.6rem">Professional background</h3>
+          <div class="grid grid-2" style="gap:1rem">
+            <div class="field"><label>Current occupation / role <span class="req">*</span></label><input class="input" name="occupation" placeholder="e.g. Senior Research Scientist"></div>
+            <div class="field"><label>Organisation / Employer <span class="req">*</span></label><input class="input" name="organisation" placeholder="e.g. University of Melbourne"></div>
+          </div>
+          <div class="grid grid-2" style="gap:1rem">
+            <div class="field"><label>Industry / Sector <span class="req">*</span></label>
+              <select name="industry">
+                <option value="">— Select —</option>
+                <option>Academia &amp; Research</option><option>Business &amp; Entrepreneurship</option>
+                <option>Engineering &amp; Technology</option><option>Finance &amp; Investment</option>
+                <option>Government &amp; Policy</option><option>Healthcare &amp; Medicine</option>
+                <option>Law &amp; Legal Services</option><option>Education</option><option>Arts &amp; Culture</option><option>Other</option>
+              </select></div>
+            <div class="field"><label>Highest qualification <span class="req">*</span></label>
+              <select name="qualification">
+                <option value="">— Select —</option><option>PhD / Doctorate</option><option>Master's degree</option>
+                <option>Bachelor's degree</option><option>Diploma / Certificate</option><option>Other</option>
+              </select></div>
+          </div>
+          <div class="field"><label>LinkedIn profile</label><input class="input" type="url" name="linkedin" placeholder="https://linkedin.com/in/yourprofile"></div>
+        </div>
+
+        <!-- Corporate -->
+        <div id="corporate-section" style="display:none">
+          <h3 style="margin-top:1.6rem">Corporate details</h3>
+          <div class="grid grid-2" style="gap:1rem">
+            <div class="field"><label>Company / Organisation name <span class="req">*</span></label><input class="input" name="company_name" placeholder="Company Pty Ltd"></div>
+            <div class="field"><label>ABN <span class="req">*</span></label><input class="input" name="abn" placeholder="12 345 678 901"></div>
+          </div>
+          <div class="grid grid-2" style="gap:1rem">
+            <div class="field"><label>Industry / Sector</label>
+              <select name="industry_corp">
+                <option value="">— Select —</option>
+                <option>Business &amp; Entrepreneurship</option><option>Engineering &amp; Technology</option>
+                <option>Finance &amp; Investment</option><option>Healthcare &amp; Medicine</option>
+                <option>Law &amp; Legal Services</option><option>Education</option><option>Other</option>
+              </select></div>
+            <div class="field"><label>Company website</label><input class="input" type="url" name="company_website" placeholder="https://yourcompany.com.au"></div>
+          </div>
+          <p class="note">The person above (name, work email) becomes the primary contact / billing account for this organisation.</p>
+        </div>
+
+        <!-- Referrers -->
+        <h3 style="margin-top:1.6rem">Referrers</h3>
+        <p class="muted" style="margin-top:-.3rem">One referrer is <b>required</b> and must be an existing VASEA member; up to two more are optional. They'll be asked to confirm you.</p>
+        <div class="ref-block">
+          <b>Referrer 1 <span class="req">*</span> <span class="muted" style="font-weight:400">· required</span></b>
+          <div class="grid grid-2" style="gap:1rem;margin-top:.6rem">
+            <div class="field" style="margin:0"><label>Full name <span class="req">*</span></label><input class="input" name="ref1_name" required placeholder="Dr. Tran Thi B"></div>
+            <div class="field" style="margin:0"><label>Email <span class="req">*</span></label><input class="input" type="email" name="ref1_email" required placeholder="member@email.com"></div>
+          </div>
+        </div>
+        <div class="ref-block">
+          <b>Referrer 2 <span class="muted" style="font-weight:400">· optional</span></b>
+          <div class="grid grid-2" style="gap:1rem;margin-top:.6rem">
+            <div class="field" style="margin:0"><label>Full name</label><input class="input" name="ref2_name"></div>
+            <div class="field" style="margin:0"><label>Email</label><input class="input" type="email" name="ref2_email"></div>
+          </div>
+        </div>
+        <div class="ref-block">
+          <b>Referrer 3 <span class="muted" style="font-weight:400">· optional</span></b>
+          <div class="grid grid-2" style="gap:1rem;margin-top:.6rem">
+            <div class="field" style="margin:0"><label>Full name</label><input class="input" name="ref3_name"></div>
+            <div class="field" style="margin:0"><label>Email</label><input class="input" type="email" name="ref3_email"></div>
+          </div>
+        </div>
+
+        <!-- About -->
+        <h3 style="margin-top:1.6rem">About you</h3>
+        <div class="field"><label>Brief bio</label><textarea class="textarea" name="bio" placeholder="A short introduction about your background and professional interests..."></textarea></div>
+        <div class="field"><label>How did you hear about VASEA?</label>
+          <select name="heard_about"><option value="">— Select —</option><option>From a VASEA member</option><option>LinkedIn</option><option>VASEA website</option><option>At a VASEA event</option><option>Other</option></select></div>
+
+        <!-- Consents -->
+        <h3 style="margin-top:1.6rem">Consent</h3>
+        <label style="display:block;margin-bottom:.5rem;font-size:.92rem"><input type="checkbox" name="consent_terms" required> I have read and agree to the Terms &amp; Conditions and Privacy Policy of VASEA. <span class="req">*</span></label>
+        <label style="display:block;margin-bottom:.5rem;font-size:.92rem"><input type="checkbox" name="consent_conduct" required> I agree to abide by the VASEA Code of Conduct. <span class="req">*</span></label>
+        <label style="display:block;margin-bottom:1rem;font-size:.92rem"><input type="checkbox" name="consent_news"> I consent to receiving VASEA newsletters and event announcements.</label>
+
+        <button class="btn btn-primary" style="width:100%;padding:.9rem">Submit application</button>
+        <p id="apply-msg" style="font-size:.9rem;margin:.8rem 0 0"></p>
+      </form>
+
+      <div id="success" style="display:none"></div>
+    </div>
+  </section>
+
+  <div id="site-footer-mount"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async function () {
+      await initChrome('circles');
+      let type = 'individual';
+      document.querySelectorAll('.type-card').forEach(card => card.onclick = () => {
+        document.querySelectorAll('.type-card').forEach(c => c.classList.remove('sel'));
+        card.classList.add('sel');
+        type = card.dataset.type;
+        document.getElementById('individual-section').style.display = type === 'individual' ? 'block' : 'none';
+        document.getElementById('corporate-section').style.display = type === 'corporate' ? 'block' : 'none';
+        document.getElementById('personal-title').textContent = type === 'corporate' ? 'Primary contact' : 'Personal information';
+      });
+
+      document.getElementById('apply-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const f = e.target; const msg = document.getElementById('apply-msg');
+        const v = n => (f[n] ? f[n].value.trim() : '');
+        // type-specific required validation
+        if (type === 'individual' && (!v('occupation') || !v('organisation') || !v('industry') || !v('qualification'))) {
+          msg.style.color = 'var(--red)'; msg.textContent = 'Please complete your professional background.'; return;
+        }
+        if (type === 'corporate' && (!v('company_name') || !v('abn'))) {
+          msg.style.color = 'var(--red)'; msg.textContent = 'Please complete the corporate details.'; return;
+        }
+        const referrers = [
+          { name: v('ref1_name'), email: v('ref1_email'), required: true },
+          { name: v('ref2_name'), email: v('ref2_email'), required: false },
+          { name: v('ref3_name'), email: v('ref3_email'), required: false }
+        ].filter(r => r.name || r.email);
+
+        const payload = {
+          type, title: v('title'), first_name: v('first_name'), last_name: v('last_name'),
+          dob: v('dob'), gender: v('gender'), state: v('state'),
+          work_email: v('work_email'), personal_email: v('personal_email'), phone: v('phone'),
+          occupation: v('occupation'), organisation: v('organisation'),
+          industry: type === 'corporate' ? v('industry_corp') : v('industry'),
+          qualification: v('qualification'), linkedin: v('linkedin'),
+          company_name: v('company_name'), abn: v('abn'), company_website: v('company_website'),
+          bio: v('bio'), heard_about: v('heard_about'),
+          consent_terms: f.consent_terms.checked, consent_conduct: f.consent_conduct.checked, consent_news: f.consent_news.checked,
+          referrers
+        };
+        try {
+          await API.post('/api/applications', payload);
+          document.getElementById('apply-form').style.display = 'none';
+          const s = document.getElementById('success');
+          s.style.display = 'block';
+          s.innerHTML = `
+            <div class="card card-pad center" style="padding:2.4rem">
+              <div style="font-size:2.6rem">✅</div>
+              <h2>Application submitted!</h2>
+              <p class="lead" style="max-width:48ch;margin:.4rem auto 1.4rem">Thank you, ${esc(payload.first_name)}. Here's what happens next:</p>
+              <div class="lifecycle" style="text-align:left">
+                <div class="lc"><div class="n">✓</div><b>Submitted</b><br><small>Received</small></div>
+                <div class="lc active"><div class="n">2</div><b>Referrer verification</b><br><small>We'll contact your referrer</small></div>
+                <div class="lc"><div class="n">3</div><b>Admin review</b><br><small>Chapter approves</small></div>
+                <div class="lc"><div class="n">4</div><b>Account activated</b><br><small>You receive your login</small></div>
+              </div>
+              <a href="/" class="btn btn-primary" style="margin-top:1.6rem">Back to home</a>
+            </div>`;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (err) { msg.style.color = 'var(--red)'; msg.textContent = err.message; }
+      };
+    })();
+  </script>
+</body>
+</html>

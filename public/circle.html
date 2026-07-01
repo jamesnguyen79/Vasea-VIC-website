@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="site-header-mount"></div>
+  <div class="member-banner" id="member-banner" style="display:none">🔒 The opportunity board below is <b>members-only</b> — log in or register to see the full "I have / I need" listings.</div>
+
+  <section class="hero" id="circle-hero" style="background:linear-gradient(120deg,var(--navy),var(--navy-2))">
+    <div class="container" style="grid-template-columns:1fr;padding:46px 0">
+      <div>
+        <a href="/circles" style="color:#9fc4ee;font-size:.9rem">← All Biz Circles</a>
+        <h1 id="c-name" style="margin:.5rem 0 .3rem">Loading…</h1>
+        <p id="c-desc" style="max-width:60ch"></p>
+        <div id="c-meta" style="display:flex;gap:1.4rem;flex-wrap:wrap;margin-top:.6rem;color:#cfe0f3;font-size:.92rem"></div>
+        <div id="join-action" style="margin-top:1.1rem"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="grid" style="grid-template-columns:1.4fr 1fr;gap:2.2rem;align-items:start" id="layout">
+
+        <!-- Main column -->
+        <div>
+          <div class="eyebrow">Members exchange</div>
+          <h2 class="section-title">Opportunity board</h2>
+          <p class="muted" style="margin-top:-.4rem">What members of this circle have and need.</p>
+          <div id="board" style="margin:1rem 0 2.4rem"></div>
+
+          <div class="eyebrow">What's happening</div>
+          <h2 class="section-title">Circle activities</h2>
+          <p class="muted" style="margin-top:-.4rem">News, events and updates from this circle — newest first.</p>
+          <div id="activities" style="display:grid;gap:1rem;margin-top:1rem"></div>
+        </div>
+
+        <!-- Sidebar: post form + members -->
+        <aside>
+          <div id="side-action"></div>
+          <div class="card card-pad" style="margin-top:1.2rem">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <h3 style="margin:0">Members</h3>
+              <span class="badge badge-active" id="m-count">0</span>
+            </div>
+            <div id="members" style="margin-top:1rem;display:grid;gap:.7rem"></div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </section>
+
+  <div id="site-footer-mount"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async function () {
+      await initChrome('circles');
+      const id = new URLSearchParams(location.search).get('id');
+      if (!id) { location.href = '/circles'; return; }
+      let c;
+      try { c = await API.get('/api/circles/' + id); }
+      catch (e) { document.getElementById('c-name').textContent = 'Circle not found'; return; }
+
+      document.title = c.name;
+      document.getElementById('c-name').innerHTML = `${esc(c.icon||'')} ${esc(c.name)}`;
+      document.getElementById('c-desc').textContent = c.description || '';
+      document.getElementById('c-meta').innerHTML = `
+        <span>👥 <b>${c.member_count}</b> members</span>
+        <span>★ Lead: <b>${esc(c.team_lead||'TBA')}</b></span>
+        <span>🏷️ ${esc(c.category)}</span>
+        <span>${c.status==='active'?'🟢 Active':'🟡 Forming'}</span>`;
+
+      // Join / leave action
+      const ja = document.getElementById('join-action');
+      if (ME) {
+        ja.innerHTML = c.joined
+          ? `<span class="btn btn-ghost" style="cursor:default">✓ You're in this circle</span> <button class="btn btn-outline btn-sm" id="leave-btn">Leave</button>`
+          : `<button class="btn btn-accent" id="join-btn">+ Join this circle</button>`;
+        const jb = document.getElementById('join-btn'), lb = document.getElementById('leave-btn');
+        if (jb) jb.onclick = async () => { try { await API.post(`/api/circles/${id}/join`, {}); toast('Joined'); location.reload(); } catch (e) { toast(e.message); } };
+        if (lb) lb.onclick = async () => { if (!confirm('Leave this circle?')) return; try { await API.post(`/api/circles/${id}/leave`, {}); toast('Left circle'); location.reload(); } catch (e) { toast(e.message); } };
+      } else {
+        ja.innerHTML = `<a href="#" class="btn btn-accent" onclick="openLogin();return false;">Member login to join</a>`;
+      }
+
+      // Members
+      document.getElementById('m-count').textContent = c.members.length;
+      document.getElementById('members').innerHTML = c.members.length ? c.members.map(m => `
+        <div style="display:flex;gap:.7rem;align-items:center">
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--sky);display:grid;place-items:center;font-weight:700;color:var(--navy);flex:none">
+            ${esc((m.name||'?').trim().charAt(0).toUpperCase())}</div>
+          <div style="min-width:0">
+            <div style="font-weight:600;font-size:.92rem">${esc(m.name)} ${m.role==='Lead'?'<span class="badge badge-active" style="margin-left:.2rem">Lead</span>':''}</div>
+            <div class="muted" style="font-size:.82rem">${esc(m.profession||'')}</div>
+          </div>
+        </div>`).join('') : '<p class="muted" style="font-size:.9rem">No members listed yet.</p>';
+
+      // Activities
+      const act = document.getElementById('activities');
+      act.innerHTML = c.activities.length ? c.activities.map(p => {
+        const tag = p.type === 'event' ? 'tag-event' : 'tag-news';
+        const when = p.type === 'event' && p.event_date ? fmtDate(p.event_date) : fmtDate(p.published_at);
+        const loc = p.location ? ` · ${esc(p.location)}` : '';
+        return `<div class="card card-pad">
+          <span class="tag ${tag}">${p.type}</span>
+          <h3 style="margin:.5rem 0 .2rem;font-size:1.05rem">${esc(p.title)}</h3>
+          <p class="muted" style="font-size:.9rem;margin:0">${esc(p.summary||'')}</p>
+          <div class="post-meta" style="margin-top:.5rem">${when}${loc}</div>
+        </div>`; }).join('') : '<p class="muted">No activities posted yet.</p>';
+
+      // Board
+      const board = document.getElementById('board');
+      const sideAction = document.getElementById('side-action');
+      if (ME && c.offers.items) {
+        const have = c.offers.items.filter(o => o.kind === 'have');
+        const need = c.offers.items.filter(o => o.kind === 'need');
+        board.innerHTML = `
+          <div class="grid grid-2" style="gap:1.2rem">
+            <div><b style="color:#1f9254">🟢 I have (${have.length})</b>
+              <div style="display:grid;gap:.7rem;margin-top:.5rem">${have.map(offerCard).join('') || '<p class="muted" style="font-size:.9rem">None yet — be the first.</p>'}</div></div>
+            <div><b style="color:var(--red)">🔴 I need (${need.length})</b>
+              <div style="display:grid;gap:.7rem;margin-top:.5rem">${need.map(offerCard).join('') || '<p class="muted" style="font-size:.9rem">None yet — be the first.</p>'}</div></div>
+          </div>`;
+        sideAction.innerHTML = `
+          <div class="card card-pad">
+            <b>Post to this circle</b>
+            <form id="offer-form" style="margin-top:.7rem">
+              <div class="field"><label>Type</label>
+                <select name="kind" class="input"><option value="have">I have (offer)</option><option value="need">I need (request)</option></select></div>
+              <div class="field"><label>Title</label><input class="input" name="title" required></div>
+              <div class="field"><label>Details</label><textarea class="textarea" name="description"></textarea></div>
+              <button class="btn btn-primary" style="width:100%">Post</button>
+            </form>
+          </div>`;
+        document.getElementById('offer-form').onsubmit = async (e) => {
+          e.preventDefault(); const f = e.target;
+          try {
+            await API.post('/api/offers', { kind: f.kind.value, circle_id: id, title: f.title.value, description: f.description.value });
+            toast('Posted'); location.reload();
+          } catch (err) { toast(err.message); }
+        };
+      } else {
+        document.getElementById('member-banner').style.display = 'block';
+        board.innerHTML = `<div class="locked-wrap" style="margin-top:.8rem">
+          <div class="grid grid-2 blurred" style="gap:1rem">
+            ${[['have','I have'],['need','I need']].map(([k,l]) => `<div class="offer">
+              <span class="kind ${k==='need'?'kind-need':'kind-have'}">${l}</span>
+              <h3 style="margin:.5rem 0 .2rem;font-size:1rem">████████ ██████</h3>
+              <p class="muted" style="font-size:.85rem">███████ ████ █████████ ████.</p></div>`).join('')}
+          </div>
+          <div class="locked-overlay"><div class="inner">
+            <div style="font-size:1.8rem">🔒</div>
+            <h3>Members-only</h3>
+            <p class="muted">This circle has <b>${c.offers.have}</b> offers and <b>${c.offers.need}</b> requests. Log in to see them.</p>
+            <div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap">
+              <a href="#" class="btn btn-primary btn-sm" onclick="openLogin();return false;">Member login</a>
+              <a href="/circles#join" class="btn btn-outline btn-sm">Register</a>
+            </div>
+          </div></div>
+        </div>`;
+        sideAction.innerHTML = `
+          <div class="card card-pad">
+            <b>Members only</b>
+            <p class="muted" style="font-size:.9rem;margin:.3rem 0 .8rem">Log in to join this circle and post to the board.</p>
+            <a href="#" class="btn btn-primary btn-sm" onclick="openLogin();return false;">Member login</a>
+          </div>`;
+      }
+
+      function offerCard(o) {
+        return `<div class="offer">
+          <span class="kind ${o.kind==='need'?'kind-need':'kind-have'}">${o.kind==='need'?'I need':'I have'}</span>
+          <h3 style="margin:.5rem 0 .2rem;font-size:1rem">${esc(o.title)}</h3>
+          <p class="muted" style="font-size:.86rem">${esc(o.description||'')}</p>
+          <div class="post-meta" style="margin-top:.3rem">— ${esc(o.member_name||'A member')}</div>
+        </div>`;
+      }
+    })();
+  </script>
+  <style>@media(max-width:800px){#layout{grid-template-columns:1fr!important}}</style>
+</body>
+</html>

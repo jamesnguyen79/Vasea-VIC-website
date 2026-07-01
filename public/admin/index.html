@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VASEA VIC — Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <!-- Login -->
+  <div class="login-screen" id="login-screen" style="display:none">
+    <div class="login-box">
+      <img src="/images/vasea-logo.svg" alt="VASEA" style="height:46px;margin-bottom:1rem">
+      <h2 style="margin:0 0 .2rem">VASEA Victoria · Admin</h2>
+      <p class="muted" style="margin:0 0 1.2rem;font-size:.9rem">Sign in to manage the website content.</p>
+      <form id="login-form">
+        <div class="field"><label>Username</label><input class="input" name="username" autocomplete="username" required></div>
+        <div class="field"><label>Password</label><input class="input" type="password" name="password" autocomplete="current-password" required></div>
+        <button class="btn btn-primary" style="width:100%">Sign in</button>
+        <p id="login-err" style="color:var(--red);font-size:.85rem;margin:.7rem 0 0"></p>
+      </form>
+      <p class="help" style="margin-top:1rem">Default: <code>admin / admin123</code> — change it after first login.</p>
+    </div>
+  </div>
+
+  <!-- App -->
+  <div class="app" id="app" style="display:none">
+    <aside class="sidebar">
+      <div class="brand"><span class="logo-chip"><img src="/images/vasea-logo.svg" alt="VASEA"></span><span>VASEA Admin</span></div>
+      <nav id="nav">
+        <a data-view="dashboard" class="active">📊 Dashboard</a>
+        <a data-view="posts">📰 News &amp; Events</a>
+        <a data-view="bod">👔 Chapter BOD</a>
+        <a data-view="circles">🔵 Biz Circles</a>
+        <a data-view="offers">🔁 Opportunity board</a>
+        <a data-view="applications">🎫 Applications</a>
+        <a data-view="registrations">📝 Registrations</a>
+        <a data-view="members">👥 Members &amp; users</a>
+        <a data-view="settings">⚙️ Site settings</a>
+      </nav>
+      <div class="foot">
+        Signed in as <b id="who">—</b><br>
+        <a href="#" id="logout" style="color:#9fc4ee">Log out</a> ·
+        <a href="/" target="_blank" style="color:#9fc4ee">View site ↗</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="toprow">
+        <h1 id="page-title">Dashboard</h1>
+        <div id="page-action"></div>
+      </div>
+
+      <section class="view active" id="view-dashboard"></section>
+      <section class="view" id="view-posts"></section>
+      <section class="view" id="view-bod"></section>
+      <section class="view" id="view-circles"></section>
+      <section class="view" id="view-offers"></section>
+      <section class="view" id="view-applications"></section>
+      <section class="view" id="view-registrations"></section>
+      <section class="view" id="view-members"></section>
+      <section class="view" id="view-settings"></section>
+    </main>
+  </div>
+
+  <div class="backdrop" id="backdrop"><div class="dialog" id="dialog"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="/admin/admin.js"></script>
+</body>
+</html>

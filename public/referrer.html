@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirm a referral</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div id="site-header-mount"></div>
+  <section class="section">
+    <div class="container" style="max-width:620px">
+      <div id="ref-wrap" class="card card-pad" style="padding:2rem">
+        <p class="muted">Loading…</p>
+      </div>
+    </div>
+  </section>
+  <div id="site-footer-mount"></div>
+  <script src="/js/common.js"></script>
+  <script>
+    (async function () {
+      await initChrome('');
+      const token = new URLSearchParams(location.search).get('token');
+      const wrap = document.getElementById('ref-wrap');
+      if (!token) { wrap.innerHTML = '<p>Missing referral link.</p>'; return; }
+      let data;
+      try { data = await API.get('/api/applications/referrer/' + token); }
+      catch (e) { wrap.innerHTML = `<h2>Link not valid</h2><p class="muted">${esc(e.message)}</p>`; return; }
+
+      const a = data.applicant || {};
+      if (data.referrer.status !== 'pending') {
+        wrap.innerHTML = `<div class="center"><div style="font-size:2.2rem">${data.referrer.status==='confirmed'?'✅':'❌'}</div>
+          <h2>Already ${esc(data.referrer.status)}</h2>
+          <p class="muted">You have already responded to this referral. Thank you.</p></div>`;
+        return;
+      }
+      const who = a.type === 'corporate' ? esc(a.company_name || a.name) : esc(a.name);
+      const role = a.type === 'corporate' ? 'Corporate membership' : [a.occupation, a.organisation].filter(Boolean).map(esc).join(' · ');
+      wrap.innerHTML = `
+        <div class="eyebrow">Referral request</div>
+        <h2 style="margin:0 0 .3rem">Do you confirm this applicant?</h2>
+        <p class="muted">You were listed as a referrer for a VASEA Victoria membership application. Please confirm you know this person and support their application.</p>
+        <div class="card card-pad" style="background:var(--sky);border-color:#d3e2f5;margin:1.2rem 0">
+          <div style="font-size:1.15rem;font-weight:700;color:var(--navy)">${who}</div>
+          <div class="muted">${role || ''}</div>
+          ${a.state ? `<div class="muted" style="font-size:.85rem;margin-top:.2rem">${esc(a.state)}</div>` : ''}
+          ${a.bio ? `<p style="margin:.6rem 0 0;font-size:.92rem">${esc(a.bio)}</p>` : ''}
+        </div>
+        <div class="field"><label>Note (optional)</label><textarea class="textarea" id="ref-note" placeholder="Anything you'd like the chapter to know"></textarea></div>
+        <div style="display:flex;gap:.7rem;flex-wrap:wrap">
+          <button class="btn btn-primary" id="confirm-btn">✓ Confirm this applicant</button>
+          <button class="btn btn-outline" id="decline-btn">Decline</button>
+        </div>`;
+      const respond = async (decision) => {
+        try {
+          await API.post('/api/applications/referrer/' + token, { decision, note: document.getElementById('ref-note').value });
+          wrap.innerHTML = `<div class="center"><div style="font-size:2.4rem">${decision==='confirmed'?'✅':'❌'}</div>
+            <h2>Thank you</h2><p class="muted">Your response (<b>${decision}</b>) has been recorded. The chapter will take it from here.</p>
+            <a href="/" class="btn btn-primary" style="margin-top:1rem">Visit VASEA Victoria</a></div>`;
+        } catch (e) { toast(e.message); }
+      };
+      document.getElementById('confirm-btn').onclick = () => respond('confirmed');
+      document.getElementById('decline-btn').onclick = () => respond('declined');
+    })();
+  </script>
+</body>
+</html>
